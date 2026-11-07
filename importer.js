@@ -53,7 +53,7 @@ javascript:
 		}
 
 		/* Fetch target page name */
-		var remoteapi = new mw.ForeignApi(apiurl);
+		var remoteapi = new mw.ForeignApi(apiurl, { anonymous: true });
 		remoteapi.get({
 			'action': 'query',
 			'format': 'json',
@@ -126,10 +126,11 @@ javascript:
 		ImportPageCore(wiki.url, wiki.interwiki);
 	}
 
-	if (mw.config.get('wgArticleId') === 0) {
-		var link = mw.util.addPortletLink('p-namespaces', '#', 'Import');
-		$(link).on('click', window.ImportPage);
-	}
+	var link = mw.util.addPortletLink('p-associated-pages', '#', 'Import');
+	$(link).on('click', function(e) {
+		e.preventDefault();
+		window.ImportPage();
+	});
 
 }
 )();
