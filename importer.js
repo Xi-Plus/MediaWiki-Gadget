@@ -10,7 +10,12 @@ javascript:
 	}
 
 	if (typeof Importer.wikis !== 'object') {
-		if (mw.config.get('wgWikiFamily') === 'wikipedia') {
+		if (/\.beta\.wmcloud\.org$/.test(location.hostname)) {
+			Importer.wikis = [
+				{ text: 'zhwp', url: 'https://zh.wikipedia.org/w/api.php', interwiki: 'testwiki:zh:' },
+				{ text: 'enwp', url: 'https://en.wikipedia.org/w/api.php', interwiki: 'testwiki:en:' },
+			];
+		} else if (mw.config.get('wgWikiFamily') === 'wikipedia') {
 			Importer.wikis = [
 				{ text: 'zhwp', url: 'https://zh.wikipedia.org/w/api.php', interwiki: 'zh:' },
 				{ text: 'enwp', url: 'https://en.wikipedia.org/w/api.php', interwiki: 'en:' },
@@ -38,7 +43,8 @@ javascript:
 		 * $4 - Revision User
 		 * $5 - Revision Timestamp
 		 */
-		Importer.summary = "Copied content from [[$2Special:PermanentLink/$3|$2$1]]; see [[$2Special:PageHistory/$1|that page's history]] for attribution; via [[m:User:Xiplus/js/importer.js|importer.js]]";
+		var scriptPage = /\.beta\.wmcloud\.org$/.test(location.hostname) ? 'm:User:A2093064/importer.js' : 'm:User:Xiplus/js/importer.js';
+		Importer.summary = "Copied content from [[$2Special:PermanentLink/$3|$2$1]]; see [[$2Special:PageHistory/$1|that page's history]] for attribution; via [[" + scriptPage + "|importer.js]]";
 	}
 
 	mw.messages.set({
