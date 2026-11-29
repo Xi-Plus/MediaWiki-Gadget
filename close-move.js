@@ -23,39 +23,61 @@
             processClose();
             return false;
         });
-        $('.box-Requested_move').find("td.mbox-text").children('span').children('small').after(button);
+        $('.box-Requested_move').find('.mbox-text-span > small').last().after(button);
     }
 
     function processClose() {
-        mw.loader.using(['jquery.ui'], function() {
-            var html = '<div>';
-            html += '編輯摘要<br>';
-            html += '<select id="summary">';
-            for (var i = 0; i < CloseMove.summary.length; i++) {
-                html += '<option value="' + CloseMove.summary[i] + '">' + CloseMove.summary[i] + '</option>'
-            }
-            html += '</select>';
-            html += '<br>';
-            html += '附加理由<br>';
-            html += '<input type="text" id="summary2" size="40">';
-            html += '</div>';
-            $(html).dialog({
-                title: '移除移動請求模板',
-                minWidth: 515,
-                minHeight: 150,
-                buttons: [{
-                    text: '確定',
-                    click: function() {
-                        processEdit($(this).find('#summary').val(), $(this).find('#summary2').val());
-                        $(this).dialog('close');
+        mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+            var Vue = require('vue');
+            var Codex = require('@wikimedia/codex');
+            var mountPoint = document.body.appendChild(document.createElement('div'));
+
+            var app = Vue.createMwApp({
+                data: function() {
+                    return {
+                        open: true,
+                        summaryOptions: CloseMove.summary.map(function(summary) {
+                            return { value: summary, label: summary };
+                        }),
+                        summary: CloseMove.summary[0],
+                        summary2: '',
+                        primaryAction: { label: '確定', actionType: 'progressive' },
+                        defaultAction: { label: '取消' },
+                    };
+                },
+                watch: {
+                    open: function(value) {
+                        if (!value) {
+                            setTimeout(function() {
+                                app.unmount();
+                                mountPoint.remove();
+                            }, 500);
+                        }
                     },
-                }, {
-                    text: '取消',
-                    click: function() {
-                        $(this).dialog('close');
+                },
+                methods: {
+                    onPrimary: function() {
+                        processEdit(this.summary, this.summary2);
+                        this.open = false;
                     },
-                }],
+                },
+                template: '' +
+                    '<cdx-dialog v-model:open="open" title="移除移動請求模板" :use-close-button="true"' +
+                    ' :primary-action="primaryAction" :default-action="defaultAction"' +
+                    ' @primary="onPrimary" @default="open = false">' +
+                    '<cdx-field><template #label>編輯摘要</template>' +
+                    '<cdx-select v-model:selected="summary" :menu-items="summaryOptions"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>附加理由</template>' +
+                    '<cdx-text-input v-model="summary2"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '</cdx-dialog>',
             });
+            app.component('cdx-dialog', Codex.CdxDialog);
+            app.component('cdx-field', Codex.CdxField);
+            app.component('cdx-select', Codex.CdxSelect);
+            app.component('cdx-text-input', Codex.CdxTextInput);
+            app.mount(mountPoint);
         });
     }
 
