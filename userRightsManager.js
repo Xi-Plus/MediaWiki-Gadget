@@ -55,7 +55,7 @@
 		};
 
 		api = new mw.Api();
-		$('.perm-assign-permissions a').on('click', function(e) {
+		$(document).on('click', '.perm-assign-permissions a', function(e) {
 			if (permission === 'AutoWikiBrowser') return true;
 			e.preventDefault();
 			userName = mw.util.getParamValue('user', $(this).attr('href'));

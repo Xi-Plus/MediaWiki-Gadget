@@ -20,11 +20,18 @@ javascript:
 		return ec;
 	}
 
-	if ($(".mw-editsection").length === 0 && $(".mw-headline").length !== 0) {
-		$("#firstHeading")[0].appendChild(CreateEditSection(0));
-		$(".mw-headline").each(function(i, e) {
-			e.appendChild(CreateEditSection(i + 1))
-		});
-	}
+	mw.hook('wikipage.content').add(function(item) {
+		if (item.attr('id') !== 'mw-content-text') {
+			return;
+		}
+		if (item.find(".mw-editsection").length === 0 && item.find(".mw-headline").length !== 0) {
+			if ($("#firstHeading .mw-editsection").length === 0) {
+				$("#firstHeading")[0].appendChild(CreateEditSection(0));
+			}
+			item.find(".mw-headline").each(function(i, e) {
+				e.appendChild(CreateEditSection(i + 1))
+			});
+		}
+	});
 
 })();

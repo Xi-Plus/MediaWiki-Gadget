@@ -13,12 +13,10 @@
         CloseMove.summarySuffix = ' via [[User:Xiplus/js/close-move.js|close-move]]';
     }
 
-    if ($('.ambox-move').length === 0) {
-        return;
-    }
-
     function showCloseButton() {
+        $('.close-move-btn').remove();
         var button = document.createElement('a');
+        button.className = 'close-move-btn';
         button.innerText = '移除模板';
         button.setAttribute('style', 'font-size: small');
         $(button).click(function() {
@@ -86,7 +84,11 @@
         });
     }
 
-    showCloseButton();
+    mw.hook('wikipage.content').add(function(item) {
+        if (item.attr('id') === 'mw-content-text' && $('.ambox-move').length > 0) {
+            showCloseButton();
+        }
+    });
 
 }
 )();

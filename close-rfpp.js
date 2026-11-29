@@ -25,43 +25,45 @@
     }
     `)
 
-    var getPageContent = new Promise(function(resolve, reject) {
-        new mw.Api().get({
-            action: 'query',
-            prop: 'revisions',
-            rvprop: ['content', 'timestamp'],
-            titles: 'Wikipedia:请求保护页面',
-            formatversion: '2',
-            curtimestamp: true,
-        }).then(function(data) {
-            var page, revision;
-            if (!data.query || !data.query.pages) {
-                mw.notify('未能抓取頁面內容（unknown）');
-                reject('unknown');
-            }
-            page = data.query.pages[0];
-            if (!page || page.invalid) {
-                mw.notify('未能抓取頁面內容（invalidtitle）');
-                reject('invalidtitle');
-            }
-            if (page.missing) {
-                mw.notify('未能抓取頁面內容（nocreate-missing）');
-                reject('nocreate-missing');
-            }
-            revision = page.revisions[0];
-            var content = revision.content;
-            var basetimestamp = revision.timestamp;
-            var curtimestamp = data.curtimestamp;
-            resolve({
-                content: content,
-                basetimestamp: basetimestamp,
-                curtimestamp: curtimestamp,
-            });
-        })
-    }
-    );
+    var getPageContent = function() {
+        return new Promise(function(resolve, reject) {
+            new mw.Api().get({
+                action: 'query',
+                prop: 'revisions',
+                rvprop: ['content', 'timestamp'],
+                titles: 'Wikipedia:请求保护页面',
+                formatversion: '2',
+                curtimestamp: true,
+            }).then(function(data) {
+                var page, revision;
+                if (!data.query || !data.query.pages) {
+                    mw.notify('未能抓取頁面內容（unknown）');
+                    reject('unknown');
+                }
+                page = data.query.pages[0];
+                if (!page || page.invalid) {
+                    mw.notify('未能抓取頁面內容（invalidtitle）');
+                    reject('invalidtitle');
+                }
+                if (page.missing) {
+                    mw.notify('未能抓取頁面內容（nocreate-missing）');
+                    reject('nocreate-missing');
+                }
+                revision = page.revisions[0];
+                var content = revision.content;
+                var basetimestamp = revision.timestamp;
+                var curtimestamp = data.curtimestamp;
+                resolve({
+                    content: content,
+                    basetimestamp: basetimestamp,
+                    curtimestamp: curtimestamp,
+                });
+            })
+        });
+    };
 
     function showCloseButton() {
+        $('#bodyContent').find('.close-rfpp-link').remove();
         var titles = $('#bodyContent').find('.mw-heading2, .mw-heading3');
 
         titles.each(function(key, current) {
@@ -264,14 +266,22 @@
         });
     }
 
-    getPageContent.then(function(result) {
-        window.content = result.content;
-        var lenintext = result.content.split(/^==/gm).length - 2;
-        var leninhtml = $('#bodyContent').find('.mw-heading2, .mw-heading3').length - 2;
-        if (leninhtml !== lenintext) {
-            mw.notify('抓取章節錯誤，在HTML找到 ' + leninhtml + ' 個章節，在原始碼找到 ' + lenintext + ' 個章節');
-        } else {
-            showCloseButton();
+    function addLinks() {
+        getPageContent().then(function(result) {
+            window.content = result.content;
+            var lenintext = result.content.split(/^==/gm).length - 2;
+            var leninhtml = $('#bodyContent').find('.mw-heading2, .mw-heading3').length - 2;
+            if (leninhtml !== lenintext) {
+                mw.notify('抓取章節錯誤，在HTML找到 ' + leninhtml + ' 個章節，在原始碼找到 ' + lenintext + ' 個章節');
+            } else {
+                showCloseButton();
+            }
+        });
+    }
+
+    mw.hook('wikipage.content').add(function(item) {
+        if (item.attr('id') === 'mw-content-text') {
+            addLinks();
         }
     });
 

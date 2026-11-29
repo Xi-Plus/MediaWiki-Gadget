@@ -26,48 +26,50 @@
     }
     `)
 
-    var titles = $('#bodyContent').find('.mw-heading2');
+    var titles;
     var api = new mw.Api();
     var content, curtimestamp, basetimestamp;
 
-    var getPageContent = new Promise(function(resolve, reject) {
-        api.get({
-            action: 'query',
-            prop: 'revisions',
-            rvprop: ['content', 'timestamp'],
-            rvslots: '*',
-            titles: 'Wikipedia:当前的破坏',
-            formatversion: '2',
-            curtimestamp: true,
-        }).then(function(data) {
-            var page, revision;
-            if (!data.query || !data.query.pages) {
-                mw.notify('未能抓取頁面內容（unknown）');
-                reject('unknown');
-            }
-            page = data.query.pages[0];
-            if (!page || page.invalid) {
-                mw.notify('未能抓取頁面內容（invalidtitle）');
-                reject('invalidtitle');
-            }
-            if (page.missing) {
-                mw.notify('未能抓取頁面內容（nocreate-missing）');
-                reject('nocreate-missing');
-            }
-            revision = page.revisions[0];
-            var content = revision.slots.main.content;
-            var basetimestamp = revision.timestamp;
-            var curtimestamp = data.curtimestamp;
-            resolve({
-                content: content,
-                basetimestamp: basetimestamp,
-                curtimestamp: curtimestamp,
-            });
-        })
-    }
-    );
+    var getPageContent = function() {
+        return new Promise(function(resolve, reject) {
+            api.get({
+                action: 'query',
+                prop: 'revisions',
+                rvprop: ['content', 'timestamp'],
+                rvslots: '*',
+                titles: 'Wikipedia:当前的破坏',
+                formatversion: '2',
+                curtimestamp: true,
+            }).then(function(data) {
+                var page, revision;
+                if (!data.query || !data.query.pages) {
+                    mw.notify('未能抓取頁面內容（unknown）');
+                    reject('unknown');
+                }
+                page = data.query.pages[0];
+                if (!page || page.invalid) {
+                    mw.notify('未能抓取頁面內容（invalidtitle）');
+                    reject('invalidtitle');
+                }
+                if (page.missing) {
+                    mw.notify('未能抓取頁面內容（nocreate-missing）');
+                    reject('nocreate-missing');
+                }
+                revision = page.revisions[0];
+                var content = revision.slots.main.content;
+                var basetimestamp = revision.timestamp;
+                var curtimestamp = data.curtimestamp;
+                resolve({
+                    content: content,
+                    basetimestamp: basetimestamp,
+                    curtimestamp: curtimestamp,
+                });
+            })
+        });
+    };
 
     function showCloseButton() {
+        $('#bodyContent').find('.close-vip-link').remove();
         titles.each(function(key, current) {
             var title = $(current).find('h2').first().text();
 
@@ -194,20 +196,29 @@
         });
     }
 
-    getPageContent.then(function(result) {
-        content = result.content;
-        curtimestamp = result.curtimestamp;
-        basetimestamp = result.basetimestamp;
+    function addLinks() {
+        titles = $('#bodyContent').find('.mw-heading2');
+        getPageContent().then(function(result) {
+            content = result.content;
+            curtimestamp = result.curtimestamp;
+            basetimestamp = result.basetimestamp;
 
-        const SPLIT_TOKEN = 'CLOSE_SPLIT_TOKEN';
-        content = content.replace(/^(==[^=])/gm, SPLIT_TOKEN + '$1').split(SPLIT_TOKEN);
+            const SPLIT_TOKEN = 'CLOSE_SPLIT_TOKEN';
+            content = content.replace(/^(==[^=])/gm, SPLIT_TOKEN + '$1').split(SPLIT_TOKEN);
 
-        var lenintext = content.length - 1;
-        var leninhtml = titles.length;
-        if (leninhtml !== lenintext) {
-            mw.notify('抓取章節錯誤，在HTML找到 ' + leninhtml + ' 個二級章節，在原始碼找到 ' + lenintext + ' 個二級章節');
-        } else {
-            showCloseButton();
+            var lenintext = content.length - 1;
+            var leninhtml = titles.length;
+            if (leninhtml !== lenintext) {
+                mw.notify('抓取章節錯誤，在HTML找到 ' + leninhtml + ' 個二級章節，在原始碼找到 ' + lenintext + ' 個二級章節');
+            } else {
+                showCloseButton();
+            }
+        });
+    }
+
+    mw.hook('wikipage.content').add(function(item) {
+        if (item.attr('id') === 'mw-content-text') {
+            addLinks();
         }
     });
 
