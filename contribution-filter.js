@@ -8,60 +8,51 @@
 		return;
 	}
 
-	mw.loader.using(['jquery.ui'], function() {
+	mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+		var Vue = require('vue');
+		var Codex = require('@wikimedia/codex');
 
-		var dialog = null,
-			config = { 'pagename': '', 'comment': '', 'diffbytes1': '', 'diffbytes2': '' };
+		var config = { 'pagename': '', 'comment': '', 'diffbytes1': '', 'diffbytes2': '' };
 
-		function saveconfig() {
-			config.pagename = $('#filterPagename').val();
-			config.comment = $('#filterComment').val();
-			config.diffbytes1 = $('#filterDiffBytes1').val();
-			config.diffbytes2 = $('#filterDiffBytes2').val();
-		}
+		var app = Vue.createMwApp({
+			data: function() {
+				return {
+					open: false,
+					config: config,
+					primaryAction: { label: '篩選', actionType: 'progressive' },
+					defaultAction: { label: '取消' },
+				};
+			},
+			methods: {
+				onPrimary: function() {
+					this.open = false;
+					filter();
+				},
+			},
+			template: '' +
+				'<cdx-dialog v-model:open="open" title="篩選使用者貢獻" :use-close-button="true"' +
+				' :primary-action="primaryAction" :default-action="defaultAction"' +
+				' @primary="onPrimary" @default="open = false">' +
+				'<cdx-field><template #label>頁面名稱</template>' +
+				'<cdx-text-input v-model="config.pagename"></cdx-text-input>' +
+				'</cdx-field>' +
+				'<cdx-field><template #label>編輯摘要</template>' +
+				'<cdx-text-input v-model="config.comment"></cdx-text-input>' +
+				'</cdx-field>' +
+				'<cdx-field><template #label>變更大小（最小值 ≤ 變更大小 ≤ 最大值）</template>' +
+				'<cdx-text-input v-model="config.diffbytes1" input-type="number" placeholder="最小值"></cdx-text-input>' +
+				'<cdx-text-input v-model="config.diffbytes2" input-type="number" placeholder="最大值"></cdx-text-input>' +
+				'</cdx-field>' +
+				'</cdx-dialog>',
+		});
+		app.component('cdx-dialog', Codex.CdxDialog);
+		app.component('cdx-field', Codex.CdxField);
+		app.component('cdx-text-input', Codex.CdxTextInput);
+		var vm = app.mount(document.body.appendChild(document.createElement('div')));
+		config = vm.config;
 
 		function main() {
-			var html =
-				'<div>' +
-				'頁面名稱<br>' +
-				'<input type="text" id="filterPagename" size="40"><br>' +
-				'<br>' +
-				'編輯摘要<br>' +
-				'<input type="text" id="filterComment" size="40"><br>' +
-				'<br>' +
-				'<input type="text" id="filterDiffBytes1" type="number" size="10"> &le; 變更大小 &le; <input type="text" id="filterDiffBytes2" type="number" size="10"><br>' +
-				'</div>';
-			if (dialog) {
-				dialog.html(html).dialog("open");
-				$('#filterPagename').val(config.pagename);
-				$('#filterComment').val(config.comment);
-				$('#filterDiffBytes1').val(config.diffbytes1);
-				$('#filterDiffBytes2').val(config.diffbytes2);
-				return null;
-			}
-			dialog = $(html).dialog({
-				title: '篩選使用者貢獻',
-				minWidth: 515,
-				minHeight: 150,
-				close: saveconfig,
-				buttons: [
-					{
-						text: '篩選',
-						click: function() {
-							$(this).dialog('close');
-							saveconfig();
-							filter();
-						},
-					},
-					{
-						text: '取消',
-						click: function() {
-							saveconfig();
-							$(this).dialog('close');
-						},
-					},
-				],
-			});
+			vm.open = true;
 		}
 
 		function filter() {

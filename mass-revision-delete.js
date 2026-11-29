@@ -4,60 +4,109 @@
         return;
     }
 
-    mw.loader.using(['mediawiki.util', 'mediawiki.api', 'jquery.ui']).then(function() {
+    mw.loader.using(['mediawiki.util', 'mediawiki.api', 'vue', '@wikimedia/codex']).then(function(require) {
+        var Vue = require('vue');
+        var Codex = require('@wikimedia/codex');
+
+        var VISIBILITY_FIELDS = [
+            { key: 'content', label: '修訂文字' },
+            { key: 'comment', label: '編輯摘要' },
+            { key: 'user', label: '編輯者的使用者名稱/IP 位址' },
+        ];
+        var VISIBILITY_CHOICES = [
+            { value: 'keep', label: '（不作變更）' },
+            { value: 'show', label: '顯示' },
+            { value: 'hide', label: '隱藏' },
+        ];
+        var REASON_OPTIONS = [
+            { value: '[[Project:RD1|RD1]]：明显侵犯版权', label: 'RD1：明显侵犯版权' },
+            { value: '[[Project:RD2|RD2]]：针对个人、团体或组织的严重侮辱、贬低或攻击性材料', label: 'RD2：针对个人、团体或组织的严重侮辱、贬低或攻击性材料' },
+            { value: '[[Project:RD3|RD3]]：纯粹的扰乱性内容', label: 'RD3：纯粹的扰乱性内容' },
+            { value: '[[Project:RD4|RD4]]：非公开的私人信息', label: 'RD4：非公开的私人信息' },
+            { value: '[[Project:RD5|RD5]]：删除守则下的有效删除，使用RevisionDelete执行', label: 'RD5：删除守则下的有效删除，使用RevisionDelete执行' },
+            { value: '[[Project:RD6|RD6]]：版本删除校正', label: 'RD6：版本删除校正' },
+            { value: '[[Project:OS|OS1]]：移除未公开私人资料', label: 'OS1：移除未公开私人资料' },
+            { value: '[[Project:OS|OS2]]：移除疑诽谤内容：维基媒体基金会要求', label: 'OS2：移除疑诽谤内容：维基媒体基金会要求' },
+            { value: '[[Project:OS|OS2]]：移除疑诽谤内容：事实清楚而且没有保留需要', label: 'OS2：移除疑诽谤内容：事实清楚而且没有保留需要' },
+            { value: '[[Project:OS|OS3]]：移除侵犯版权内容：维基媒体基金会要求', label: 'OS3：移除侵犯版权内容：维基媒体基金会要求' },
+            { value: '[[Project:OS|OS4]]：攻击性用户名', label: 'OS4：攻击性用户名' },
+        ];
 
         function main() {
-            var html = '<div>';
-            html += '設定顯示限制<br>';
-            html += '<table><tbody>';
-            html += '<tr><th>（不作變更）</th><th>顯示</th><th>隱藏</th><th></th></tr>';
-            html += '<tr><td><input name="HidePrimary" type="radio" checked="checked"></td><td><input name="HidePrimary" class="mrd-show" type="radio" value="content"></td><td><input name="HidePrimary" class="mrd-hide" type="radio" value="content"></td><td>修訂文字</td></tr>';
-            html += '<tr><td><input name="HideComment" type="radio" checked="checked"></td><td><input name="HideComment" class="mrd-show" type="radio" value="comment"></td><td><input name="HideComment" class="mrd-hide" type="radio" value="comment"></td><td>編輯摘要</td></tr>';
-            html += '<tr><td><input name="HideUser" type="radio" checked="checked"></td><td><input name="HideUser" class="mrd-show" type="radio" value="user"></td><td><input name="HideUser" class="mrd-hide" type="radio" value="user"></td><td>編輯者的使用者名稱/IP 位址</td></tr>';
-            html += '</tbody></table>';
-            html += '常見刪除原因<br>';
-            html += '<select id="block" onchange="$(this.parentElement).find(\'#comment\')[0].value += this.value; this.value = \'\';">';
-            html += '<option value="">選擇</option>';
-            html += '<option value="[[Project:RD1|RD1]]：明显侵犯版权">RD1：明显侵犯版权</option>';
-            html += '<option value="[[Project:RD2|RD2]]：针对个人、团体或组织的严重侮辱、贬低或攻击性材料">RD2：针对个人、团体或组织的严重侮辱、贬低或攻击性材料</option>';
-            html += '<option value="[[Project:RD3|RD3]]：纯粹的扰乱性内容">RD3：纯粹的扰乱性内容</option>';
-            html += '<option value="[[Project:RD4|RD4]]：非公开的私人信息">RD4：非公开的私人信息</option>';
-            html += '<option value="[[Project:RD5|RD5]]：删除守则下的有效删除，使用RevisionDelete执行">RD5：删除守则下的有效删除，使用RevisionDelete执行</option>';
-            html += '<option value="[[Project:RD6|RD6]]：版本删除校正">RD6：版本删除校正</option>';
-            html += '<option value="[[Project:OS|OS1]]：移除未公开私人资料">OS1：移除未公开私人资料</option>';
-            html += '<option value="[[Project:OS|OS2]]：移除疑诽谤内容：维基媒体基金会要求">OS2：移除疑诽谤内容：维基媒体基金会要求</option>';
-            html += '<option value="[[Project:OS|OS2]]：移除疑诽谤内容：事实清楚而且没有保留需要">OS2：移除疑诽谤内容：事实清楚而且没有保留需要</option>';
-            html += '<option value="[[Project:OS|OS3]]：移除侵犯版权内容：维基媒体基金会要求">OS3：移除侵犯版权内容：维基媒体基金会要求</option>';
-            html += '<option value="[[Project:OS|OS4]]：攻击性用户名">OS4：攻击性用户名</option>';
-            html += '</select><br>';
-            html += '刪除摘要<br>';
-            html += '<input type="text" id="comment" size="75">';
-            html += '</div>';
-            var dialog = $(html).dialog({ // eslint-disable-line no-unused-vars
-                title: '批量版本刪除',
-                minWidth: 515,
-                minHeight: 150,
-                buttons: [{
-                    text: '確定',
-                    click: function() {
-                        if ($(this).find('#comment').val().trim() !== '') {
-                            process($(this).find('#comment').val(), $.map($(".mrd-hide:checked"), function(e, i) { // eslint-disable-line no-unused-vars
-                                return e.value
-                            }).join("|"), $.map($(".mrd-show:checked"), function(e, i) { // eslint-disable-line no-unused-vars
-                                return e.value
-                            }).join("|"));
+            var mountPoint = document.body.appendChild(document.createElement('div'));
+
+            var app = Vue.createMwApp({
+                data: function() {
+                    return {
+                        open: true,
+                        fields: VISIBILITY_FIELDS,
+                        choices: VISIBILITY_CHOICES,
+                        visibility: { content: 'keep', comment: 'keep', user: 'keep' },
+                        reasonOptions: REASON_OPTIONS,
+                        quickReason: null,
+                        comment: '',
+                        primaryAction: { label: '確定', actionType: 'progressive' },
+                        defaultAction: { label: '取消' },
+                    };
+                },
+                watch: {
+                    open: function(value) {
+                        if (!value) {
+                            setTimeout(function() {
+                                app.unmount();
+                                mountPoint.remove();
+                            }, 500);
+                        }
+                    },
+                },
+                methods: {
+                    onQuickReason: function(value) {
+                        if (value) {
+                            this.comment += value;
+                        }
+                        this.quickReason = null;
+                    },
+                    keysWith: function(choice) {
+                        var visibility = this.visibility;
+                        return VISIBILITY_FIELDS.filter(function(field) {
+                            return visibility[field.key] === choice;
+                        }).map(function(field) {
+                            return field.key;
+                        }).join('|');
+                    },
+                    onPrimary: function() {
+                        if (this.comment.trim() !== '') {
+                            process(this.comment, this.keysWith('hide'), this.keysWith('show'));
                         } else {
                             mw.notify('動作已取消');
                         }
-                        $(this).dialog('close');
+                        this.open = false;
                     },
-                }, {
-                    text: '取消',
-                    click: function() {
-                        $(this).dialog('close');
-                    },
-                }],
+                },
+                template: '' +
+                    '<cdx-dialog v-model:open="open" title="批量版本刪除" :use-close-button="true"' +
+                    ' :primary-action="primaryAction" :default-action="defaultAction"' +
+                    ' @primary="onPrimary" @default="open = false">' +
+                    '<cdx-field v-for="field in fields" :key="field.key" :is-fieldset="true">' +
+                    '<template #label>{{ field.label }}</template>' +
+                    '<cdx-radio v-for="choice in choices" :key="choice.value" v-model="visibility[field.key]"' +
+                    ' :name="\'mrd-\' + field.key" :input-value="choice.value" :inline="true">{{ choice.label }}</cdx-radio>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>常見刪除原因</template>' +
+                    '<cdx-select :selected="quickReason" :menu-items="reasonOptions" default-label="選擇"' +
+                    ' @update:selected="onQuickReason"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>刪除摘要</template>' +
+                    '<cdx-text-input v-model="comment"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '</cdx-dialog>',
             });
+            app.component('cdx-dialog', Codex.CdxDialog);
+            app.component('cdx-field', Codex.CdxField);
+            app.component('cdx-radio', Codex.CdxRadio);
+            app.component('cdx-select', Codex.CdxSelect);
+            app.component('cdx-text-input', Codex.CdxTextInput);
+            app.mount(mountPoint);
         }
 
         function process(comment, hide, show) {

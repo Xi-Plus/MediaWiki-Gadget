@@ -73,63 +73,104 @@
         });
     }
 
+    var STATUS_OPTIONS = [
+        { value: 'cls', label: '關閉' },
+        { value: 'res', label: '已解決' },
+        { value: 'con', label: '確認' },
+        { value: 'fdb', label: '需要反饋' },
+        { value: 'reo', label: '重開' },
+        { value: 'ack', label: '認知' },
+        { value: 'ass', label: '指定' },
+        { value: 'new', label: '新近' },
+    ];
+    var RES_OPTIONS = [
+        { value: 'inv', label: '無效' },
+        { value: 'res', label: '已解決' },
+        { value: 'wnf', label: '未修復' },
+        { value: 'fix', label: '已修復' },
+        { value: 'none', label: '無' },
+        { value: 'lat', label: '待後' },
+        { value: 'wfm', label: '無法重現' },
+        { value: 'dup', label: '重複' },
+    ];
+    var COMMENT_OPTIONS = [
+        { value: '{{Fixed}}', label: '{{Fixed}}（已修復）' },
+        { value: '{{Wontfix}}', label: '{{Wontfix}}（不予修復）' },
+        { value: '已協助編輯', label: '已協助編輯' },
+        { value: '無效報告', label: '無效報告' },
+        { value: '請再次嘗試編輯', label: '請再次嘗試編輯' },
+        { value: '請至[[Wikipedia:互助客栈/求助]]尋求協助', label: '請至Wikipedia:互助客栈/求助尋求協助' },
+        { value: '請詳閱過濾器的警告訊息', label: '請詳閱過濾器的警告訊息' },
+        { value: '過濾器無誤', label: '過濾器無誤' },
+        { value: '重複報告', label: '重複報告' },
+    ];
+
     function processClose(sectionid, title) {
-        mw.loader.using(['jquery.ui'], function() {
-            var html = '<div>';
-            html += '狀態<br>';
-            html += '<select id="status">';
-            html += '<option value="cls">關閉</option>';
-            html += '<option value="res">已解決</option>';
-            html += '<option value="con">確認</option>';
-            html += '<option value="fdb">需要反饋</option>';
-            html += '<option value="reo">重開</option>';
-            html += '<option value="ack">認知</option>';
-            html += '<option value="ass">指定</option>';
-            html += '<option value="new">新近</option>';
-            html += '</select><br>';
-            html += '處理<br>';
-            html += '<select id="res">';
-            html += '<option value="inv">無效</option>';
-            html += '<option value="res">已解決</option>';
-            html += '<option value="wnf">未修復</option>';
-            html += '<option value="fix">已修復</option>';
-            html += '<option value="">無</option>';
-            html += '<option value="lat">待後</option>';
-            html += '<option value="wfm">無法重現</option>';
-            html += '<option value="dup">重複</option>';
-            html += '</select><br>';
-            html += '留言<br>';
-            html += '<select id="vip" onchange="$(this.parentElement).find(\'#comment\')[0].value += this.value; this.value = \'\';">';
-            html += '<option value="">選擇</option>';
-            html += '<option value="{{Fixed}}">{{Fixed}}（已修復）</option>';
-            html += '<option value="{{Wontfix}}">{{Wontfix}}（不予修復）</option>';
-            html += '<option value="已協助編輯">已協助編輯</option>';
-            html += '<option value="無效報告">無效報告</option>';
-            html += '<option value="請再次嘗試編輯">請再次嘗試編輯</option>';
-            html += '<option value="請至[[Wikipedia:互助客栈/求助]]尋求協助">請至Wikipedia:互助客栈/求助尋求協助</option>';
-            html += '<option value="請詳閱過濾器的警告訊息">請詳閱過濾器的警告訊息</option>';
-            html += '<option value="過濾器無誤">過濾器無誤</option>';
-            html += '<option value="重複報告">重複報告</option>';
-            html += '</select><br>';
-            html += '<input type="text" id="comment" size="70" value=":">';
-            html += '</div>';
-            $(html).dialog({
-                title: '關閉過濾器錯誤報告 - ' + title,
-                minWidth: 515,
-                minHeight: 150,
-                buttons: [{
-                    text: '確定',
-                    click: function() {
-                        processEdit(sectionid, title, $(this).find('#status').val(), $(this).find('#res').val(), $(this).find('#comment').val());
-                        $(this).dialog('close');
+        mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+            var Vue = require('vue');
+            var Codex = require('@wikimedia/codex');
+            var mountPoint = document.body.appendChild(document.createElement('div'));
+
+            var app = Vue.createMwApp({
+                data: function() {
+                    return {
+                        open: true,
+                        dialogTitle: '關閉過濾器錯誤報告 - ' + title,
+                        statusOptions: STATUS_OPTIONS,
+                        resOptions: RES_OPTIONS,
+                        commentOptions: COMMENT_OPTIONS,
+                        status: 'cls',
+                        res: 'inv',
+                        quickComment: null,
+                        comment: ':',
+                        primaryAction: { label: '確定', actionType: 'progressive' },
+                        defaultAction: { label: '取消' },
+                    };
+                },
+                watch: {
+                    open: function(value) {
+                        if (!value) {
+                            setTimeout(function() {
+                                app.unmount();
+                                mountPoint.remove();
+                            }, 500);
+                        }
                     },
-                }, {
-                    text: '取消',
-                    click: function() {
-                        $(this).dialog('close');
+                },
+                methods: {
+                    onQuickComment: function(value) {
+                        if (value) {
+                            this.comment += value;
+                        }
+                        this.quickComment = null;
                     },
-                }],
+                    onPrimary: function() {
+                        processEdit(sectionid, title, this.status, this.res === 'none' ? '' : this.res, this.comment);
+                        this.open = false;
+                    },
+                },
+                template: '' +
+                    '<cdx-dialog v-model:open="open" :title="dialogTitle" :use-close-button="true"' +
+                    ' :primary-action="primaryAction" :default-action="defaultAction"' +
+                    ' @primary="onPrimary" @default="open = false">' +
+                    '<cdx-field><template #label>狀態</template>' +
+                    '<cdx-select v-model:selected="status" :menu-items="statusOptions"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>處理</template>' +
+                    '<cdx-select v-model:selected="res" :menu-items="resOptions"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>留言</template>' +
+                    '<cdx-select :selected="quickComment" :menu-items="commentOptions" default-label="選擇"' +
+                    ' @update:selected="onQuickComment"></cdx-select>' +
+                    '<cdx-text-input v-model="comment"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '</cdx-dialog>',
             });
+            app.component('cdx-dialog', Codex.CdxDialog);
+            app.component('cdx-field', Codex.CdxField);
+            app.component('cdx-select', Codex.CdxSelect);
+            app.component('cdx-text-input', Codex.CdxTextInput);
+            app.mount(mountPoint);
         });
     }
 

@@ -89,75 +89,119 @@
         });
     }
 
+    var VIP_OPTIONS = [
+        { value: '{{VIP|chk}}', label: '檢查中' },
+        { value: '{{VIP|m}}', label: '將關注此用戶' },
+        { value: '{{VIP|w}}', label: '用戶已獲警告' },
+        { value: '{{VIP|i}}', label: '近期編輯未足以用於判斷是否封禁用戶' },
+        { value: '{{VIP|f}}', label: '最後警告後無編輯。如用戶繼續進行破壞，請回報' },
+        { value: '{{VIP|nesw}}', label: '警告後無編輯。如用戶在獲充分警告後繼續進行破壞，請回報' },
+        { value: '{{VIP|4im}}', label: '最近警告不當，4im層級僅適用於嚴重破壞' },
+        { value: '{{VIP|ns}}', label: '未獲充分警告。如用戶已獲充分警告並繼續進行破壞，請回報' },
+        { value: '{{VIP|dc}}', label: '拒絕' },
+        { value: '{{VIP|nv}}', label: '編輯並非破壞。請確保其最近編輯構成破壞後再重新提報' },
+        { value: '{{VIP|b}}', label: '拒絕，實際情況可能並非如此（機器人）' },
+        { value: '{{VIP|fp}}', label: '錯誤提報，編輯並非破壞（機器人）' },
+        { value: '{{VIP|c}}', label: '編輯爭議。請考慮解決爭議，或提報至EWIP' },
+        { value: '{{VIP|np}}', label: '封禁乃用以預防破壞而非懲罰' },
+        { value: '{{VIP|p}}', label: '已保護頁面' },
+        { value: '{{VIP|d}}', label: '已刪除頁面' },
+        { value: '{{VIP|n}}', label: '注意' },
+        { value: '{{VIP|s}}', label: '疑似共享IP，由多人共用' },
+        { value: '{{VIP|in}}', label: '注意：IP位址不適宜實施永久封禁，請參閱封禁方針' },
+        { value: '{{VIP|ew}}', label: '此頁僅處理破壞，請轉此處提報編輯戰' },
+        { value: '{{VIP|a}}', label: '此頁僅處理破壞，請轉此處提報爭議' },
+        { value: '{{VIP|u}}', label: '此頁僅處理破壞，請轉此處提報不當用戶名' },
+        { value: '{{VIP|r}}', label: '此頁僅處理破壞，請轉此處提報保護頁面' },
+        { value: '{{VIP|sp}}', label: '此頁僅處理破壞，請轉此處提報用戶核查' },
+        { value: '{{VIP|e|X}}', label: '陳舊報告，用戶已停止編輯/用戶近期已沒有編輯X' },
+        { value: '{{VIP|sn|X}}', label: '報告即時但現已陳舊，用戶最後破壞距今已有X。如用戶再次進行破壞，請回報' },
+        { value: '{{VIP|ow|Y}}', label: '陳舊警告，最近警告於Y以前發出' },
+        { value: '{{VIP|q}}', label: '問題' },
+    ];
+    var BLOCK_OPTIONS = [
+        { value: '{{Blocked|1天}}', label: '1天' },
+        { value: '{{Blocked|1週}}', label: '1週' },
+        { value: '{{Blocked|1個月}}', label: '1個月' },
+        { value: '{{Blocked|1年}}', label: '1年' },
+        { value: '{{Blocked|indef}}', label: '不限期封禁' },
+        { value: '{{Blocked|ad=Example|1年}}', label: '已由管理員Example執行封禁1年' },
+    ];
+
     function processClose(key, sectionid, title) {
-        mw.loader.using(['jquery.ui'], function() {
-            var html = '<div>';
-            html += '{{VIP}}<br>';
-            html += '<select id="vip" onchange="$(this.parentElement).find(\'#comment\')[0].value += this.value; this.value = \'\';">';
-            html += '<option value="">選擇</option>';
-            html += '<option value="{{VIP|chk}}">檢查中</option>';
-            html += '<option value="{{VIP|m}}">將關注此用戶</option>';
-            html += '<option value="{{VIP|w}}">用戶已獲警告</option>';
-            html += '<option value="{{VIP|i}}">近期編輯未足以用於判斷是否封禁用戶</option>';
-            html += '<option value="{{VIP|f}}">最後警告後無編輯。如用戶繼續進行破壞，請回報</option>';
-            html += '<option value="{{VIP|nesw}}">警告後無編輯。如用戶在獲充分警告後繼續進行破壞，請回報</option>';
-            html += '<option value="{{VIP|4im}}">最近警告不當，4im層級僅適用於嚴重破壞</option>';
-            html += '<option value="{{VIP|ns}}">未獲充分警告。如用戶已獲充分警告並繼續進行破壞，請回報</option>';
-            html += '<option value="{{VIP|dc}}">拒絕</option>';
-            html += '<option value="{{VIP|nv}}">編輯並非破壞。請確保其最近編輯構成破壞後再重新提報</option>';
-            html += '<option value="{{VIP|b}}">拒絕，實際情況可能並非如此（機器人）</option>';
-            html += '<option value="{{VIP|fp}}">錯誤提報，編輯並非破壞（機器人）</option>';
-            html += '<option value="{{VIP|c}}">編輯爭議。請考慮解決爭議，或提報至EWIP</option>';
-            html += '<option value="{{VIP|np}}">封禁乃用以預防破壞而非懲罰</option>';
-            html += '<option value="{{VIP|p}}">已保護頁面</option>';
-            html += '<option value="{{VIP|d}}">已刪除頁面</option>';
-            html += '<option value="{{VIP|n}}">注意</option>';
-            html += '<option value="{{VIP|s}}">疑似共享IP，由多人共用</option>';
-            html += '<option value="{{VIP|in}}">注意：IP位址不適宜實施永久封禁，請參閱封禁方針</option>';
-            html += '<option value="{{VIP|ew}}">此頁僅處理破壞，請轉此處提報編輯戰</option>';
-            html += '<option value="{{VIP|a}}">此頁僅處理破壞，請轉此處提報爭議</option>';
-            html += '<option value="{{VIP|u}}">此頁僅處理破壞，請轉此處提報不當用戶名</option>';
-            html += '<option value="{{VIP|r}}">此頁僅處理破壞，請轉此處提報保護頁面</option>';
-            html += '<option value="{{VIP|sp}}">此頁僅處理破壞，請轉此處提報用戶核查</option>';
-            html += '<option value="{{VIP|e|X}}">陳舊報告，用戶已停止編輯/用戶近期已沒有編輯X</option>';
-            html += '<option value="{{VIP|sn|X}}">報告即時但現已陳舊，用戶最後破壞距今已有X。如用戶再次進行破壞，請回報</option>';
-            html += '<option value="{{VIP|ow|Y}}">陳舊警告，最近警告於Y以前發出</option>';
-            html += '<option value="{{VIP|q}}">問題</option>';
-            html += '</select><br>';
-            html += '{{Block}}<br>';
-            html += '<select id="block" onchange="$(this.parentElement).find(\'#comment\')[0].value += this.value; this.value = \'\';">';
-            html += '<option value="">選擇</option>';
-            html += '<option value="{{Blocked|1天}}">1天</option>';
-            html += '<option value="{{Blocked|1週}}">1週</option>';
-            html += '<option value="{{Blocked|1個月}}">1個月</option>';
-            html += '<option value="{{Blocked|1年}}">1年</option>';
-            html += '<option value="{{Blocked|indef}}">不限期封禁</option>';
-            html += '<option value="{{Blocked|ad=Example|1年}}">已由管理員Example執行封禁1年</option>';
-            html += '</select><br>';
-            html += '留言<br>';
-            html += '<input type="text" id="comment" size="40">';
-            html += '</div>';
-            $(html).dialog({
-                title: '關閉報告 - ' + title,
-                minWidth: 515,
-                minHeight: 150,
-                buttons: [{
-                    text: '確定',
-                    click: function() {
-                        if ($(this).find('#comment').val().trim() !== '') {
-                            processEdit(key, sectionid, title, $(this).find('#comment').val());
+        mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+            var Vue = require('vue');
+            var Codex = require('@wikimedia/codex');
+            var mountPoint = document.body.appendChild(document.createElement('div'));
+
+            var app = Vue.createMwApp({
+                data: function() {
+                    return {
+                        open: true,
+                        dialogTitle: '關閉報告 - ' + title,
+                        vipOptions: VIP_OPTIONS,
+                        blockOptions: BLOCK_OPTIONS,
+                        quickVip: null,
+                        quickBlock: null,
+                        comment: '',
+                        primaryAction: { label: '確定', actionType: 'progressive' },
+                        defaultAction: { label: '取消' },
+                    };
+                },
+                watch: {
+                    open: function(value) {
+                        if (!value) {
+                            setTimeout(function() {
+                                app.unmount();
+                                mountPoint.remove();
+                            }, 500);
+                        }
+                    },
+                },
+                methods: {
+                    onQuickVip: function(value) {
+                        if (value) {
+                            this.comment += value;
+                        }
+                        this.quickVip = null;
+                    },
+                    onQuickBlock: function(value) {
+                        if (value) {
+                            this.comment += value;
+                        }
+                        this.quickBlock = null;
+                    },
+                    onPrimary: function() {
+                        if (this.comment.trim() !== '') {
+                            processEdit(key, sectionid, title, this.comment);
                         } else {
                             mw.notify('動作已取消');
                         }
-                        $(this).dialog('close');
+                        this.open = false;
                     },
-                }, {
-                    text: '取消',
-                    click: function() {
-                        $(this).dialog('close');
-                    },
-                }],
+                },
+                template: '' +
+                    '<cdx-dialog v-model:open="open" :title="dialogTitle" :use-close-button="true"' +
+                    ' :primary-action="primaryAction" :default-action="defaultAction"' +
+                    ' @primary="onPrimary" @default="open = false">' +
+                    '<cdx-field><template #label><span v-pre>{{VIP}}</span></template>' +
+                    '<cdx-select :selected="quickVip" :menu-items="vipOptions" default-label="選擇"' +
+                    ' @update:selected="onQuickVip"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label><span v-pre>{{Block}}</span></template>' +
+                    '<cdx-select :selected="quickBlock" :menu-items="blockOptions" default-label="選擇"' +
+                    ' @update:selected="onQuickBlock"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>留言</template>' +
+                    '<cdx-text-input v-model="comment"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '</cdx-dialog>',
             });
+            app.component('cdx-dialog', Codex.CdxDialog);
+            app.component('cdx-field', Codex.CdxField);
+            app.component('cdx-select', Codex.CdxSelect);
+            app.component('cdx-text-input', Codex.CdxTextInput);
+            app.mount(mountPoint);
         });
     }
 

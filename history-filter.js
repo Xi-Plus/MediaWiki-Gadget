@@ -8,54 +8,47 @@
 		return;
 	}
 
-	mw.loader.using(['jquery.ui'], function() {
+	mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+		var Vue = require('vue');
+		var Codex = require('@wikimedia/codex');
 
-		var dialog = null,
-			config = { 'username': '', 'comment': '' };
+		var config = { 'username': '', 'comment': '' };
 
-		function saveconfig() {
-			config.username = $('#filterUsername').val();
-			config.comment = $('#filterComment').val();
-		}
+		var app = Vue.createMwApp({
+			data: function() {
+				return {
+					open: false,
+					config: config,
+					primaryAction: { label: '篩選', actionType: 'progressive' },
+					defaultAction: { label: '取消' },
+				};
+			},
+			methods: {
+				onPrimary: function() {
+					this.open = false;
+					filter();
+				},
+			},
+			template: '' +
+				'<cdx-dialog v-model:open="open" title="篩選編輯歷史" :use-close-button="true"' +
+				' :primary-action="primaryAction" :default-action="defaultAction"' +
+				' @primary="onPrimary" @default="open = false">' +
+				'<cdx-field><template #label>使用者名稱</template>' +
+				'<cdx-text-input v-model="config.username"></cdx-text-input>' +
+				'</cdx-field>' +
+				'<cdx-field><template #label>編輯摘要</template>' +
+				'<cdx-text-input v-model="config.comment"></cdx-text-input>' +
+				'</cdx-field>' +
+				'</cdx-dialog>',
+		});
+		app.component('cdx-dialog', Codex.CdxDialog);
+		app.component('cdx-field', Codex.CdxField);
+		app.component('cdx-text-input', Codex.CdxTextInput);
+		var vm = app.mount(document.body.appendChild(document.createElement('div')));
+		config = vm.config;
 
 		function main() {
-			var html =
-				'<div>' +
-				'使用者名稱<br>' +
-				'<input type="text" name="username" id="filterUsername" size="40"><br>' +
-				'<br>' +
-				'編輯摘要<br>' +
-				'<input type="text" name="comment" id="filterComment" size="40"><br>' +
-				'</div>';
-			if (dialog) {
-				dialog.html(html).dialog("open");
-				$('#filterUsername').val(config.username);
-				$('#filterComment').val(config.comment);
-				return null;
-			}
-			dialog = $(html).dialog({
-				title: '篩選編輯歷史',
-				minWidth: 515,
-				minHeight: 150,
-				close: saveconfig,
-				buttons: [
-					{
-						text: '篩選',
-						click: function() {
-							$(this).dialog('close');
-							saveconfig();
-							filter();
-						},
-					},
-					{
-						text: '取消',
-						click: function() {
-							saveconfig();
-							$(this).dialog('close');
-						},
-					},
-				],
-			});
+			vm.open = true;
 		}
 
 		function filter() {

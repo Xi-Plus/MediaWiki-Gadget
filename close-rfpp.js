@@ -88,148 +88,165 @@
         });
     }
 
+    var RFPP_OPTIONS = [
+        { value: '{{RFPP|ch}}', label: '正在檢查以確定是否需要保護' },
+        { value: '{{RFPP|do}}', label: '完成' },
+        { value: '{{RFPP|no}}', label: '未完成' },
+        { value: '{{RFPP|d}}', label: '拒絕' },
+        { value: '{{RFPP|pf}}', label: '拒絕，暫時不需要改變目前的保護等級' },
+        { value: '{{RFPP|nea}}', label: '拒絕，近期沒有足夠的擾亂性行為使該頁被保護' },
+        { value: '{{RFPP|co}}', label: '拒絕，此請求保護可能會額外影響一些正在改善此頁的用戶' },
+        { value: '{{RFPP|aiv}}', label: '拒絕，請恰當地警告用戶，如繼續請將用戶報告至當前的破壞' },
+        { value: '{{RFPP|np}}', label: '拒絕，不會做出預見性的保護' },
+        { value: '{{RFPP|nhr}}', label: '拒絕，模板未有足夠的使用量以使其成為高風險模板' },
+        { value: '{{RFPP|dr}}', label: '拒絕，內容爭議。請使用條目的討論頁或以其他形式解決爭論' },
+        { value: '{{RFPP|ut}}', label: '拒絕，除非遇到了嚴重或持續的破壞，否則用戶討論頁不會被保護' },
+        { value: '{{RFPP|bot}}', label: '拒絕，實際情況可能並非如此（僅用於拒絕機器人的過度提報）' },
+        { value: '{{RFPP|b}}', label: '用戶已被封禁' },
+        { value: '{{RFPP|tb}}', label: '用戶已被重新封禁，並禁止其編輯自己的討論頁' },
+        { value: '{{RFPP|u}}', label: '已解除' },
+        { value: '{{RFPP|nu}}', label: '未解除保護' },
+        { value: '{{RFPP|cr}}', label: '未解除保護，請在草稿頁創建條目有可靠來源的版本，完成後請重新提交請求或尋求管理員幫助' },
+        { value: '{{RFPP|er}}', label: '未解除保護，請在編輯請求以請求對受保護頁面進行特定的更改' },
+        { value: '{{RFPP|au}}', label: '已解除保護' },
+        { value: '{{RFPP|ap}}', label: '已保護' },
+        { value: '{{RFPP|ad}}', label: '已完成' },
+        { value: '{{RFPP|q}}', label: '問題', summary: '回應' },
+        { value: '{{RFPP|n}}', label: '備註：', summary: '回應' },
+        { value: '{{RFPP|w}}', label: '請求者取消' },
+        { value: '{{RFPP|ew}}', label: '考慮舉報3RR，這可能是一兩個用戶間的編輯戰' },
+    ];
+    var RFPP_LEVEL_OPTIONS = [
+        { value: 's', label: '半保護X，X過後系統會自動解除此頁保護', summary: '半保護' },
+        { value: 'e', label: '延伸確認保護X，X過後系統會自動解除此頁保護', summary: '延伸確認保護' },
+        { value: 'tp', label: '模板保護X，X過後系統會自動解除此頁保護', summary: '模板保護' },
+        { value: 'p', label: '全保護X，X過後系統會自動解除此頁保護', summary: '全保護' },
+        { value: 'm', label: '移動保護X，X過後系統會自動解除此頁保護', summary: '移動保護' },
+        { value: 't', label: '白紙保護X ，X過後系統會自動解除此頁保護', summary: '白紙保護' },
+    ];
+    var RFPP_TIME_OPTIONS = [
+        { value: '1天', label: '1天' },
+        { value: '3天', label: '3天' },
+        { value: '1週', label: '1週' },
+        { value: '2週', label: '2週' },
+        { value: '1個月', label: '1個月' },
+        { value: '3個月', label: '3個月' },
+        { value: '6個月', label: '6個月' },
+        { value: '1年', label: '1年' },
+        { value: 'indef', label: '無限期' },
+    ];
+
+    function findOption(options, value) {
+        return options.filter(function(option) {
+            return option.value === value;
+        })[0];
+    }
+
     function processClose(key, sectionid, title) {
-        mw.loader.using(['jquery.ui'], function() {
-            var html = '<div>';
-            html += '{{RFPP}}<br>';
-            html += '<select class="rfpp">';
-            html += '<option value="">選擇</option>';
-            html += '<option value="{{RFPP|ch}}">正在檢查以確定是否需要保護</option>';
-            html += '<option value="{{RFPP|do}}">完成</option>';
-            html += '<option value="{{RFPP|no}}">未完成</option>';
-            html += '<option value="{{RFPP|d}}">拒絕</option>';
-            html += '<option value="{{RFPP|pf}}">拒絕，暫時不需要改變目前的保護等級</option>';
-            html += '<option value="{{RFPP|nea}}">拒絕，近期沒有足夠的擾亂性行為使該頁被保護</option>';
-            html += '<option value="{{RFPP|co}}">拒絕，此請求保護可能會額外影響一些正在改善此頁的用戶</option>';
-            html += '<option value="{{RFPP|aiv}}">拒絕，請恰當地警告用戶，如繼續請將用戶報告至當前的破壞</option>';
-            html += '<option value="{{RFPP|np}}">拒絕，不會做出預見性的保護</option>';
-            html += '<option value="{{RFPP|nhr}}">拒絕，模板未有足夠的使用量以使其成為高風險模板</option>';
-            html += '<option value="{{RFPP|dr}}">拒絕，內容爭議。請使用條目的討論頁或以其他形式解決爭論</option>';
-            html += '<option value="{{RFPP|ut}}">拒絕，除非遇到了嚴重或持續的破壞，否則用戶討論頁不會被保護</option>';
-            html += '<option value="{{RFPP|bot}}">拒絕，實際情況可能並非如此（僅用於拒絕機器人的過度提報）</option>';
-            html += '<option value="{{RFPP|b}}">用戶已被封禁</option>';
-            html += '<option value="{{RFPP|tb}}">用戶已被重新封禁，並禁止其編輯自己的討論頁</option>';
-            html += '<option value="{{RFPP|u}}">已解除</option>';
-            html += '<option value="{{RFPP|nu}}">未解除保護</option>';
-            html += '<option value="{{RFPP|cr}}">未解除保護，請在草稿頁創建條目有可靠來源的版本，完成後請重新提交請求或尋求管理員幫助</option>';
-            html += '<option value="{{RFPP|er}}">未解除保護，請在編輯請求以請求對受保護頁面進行特定的更改</option>';
-            html += '<option value="{{RFPP|au}}">已解除保護</option>';
-            html += '<option value="{{RFPP|ap}}">已保護</option>';
-            html += '<option value="{{RFPP|ad}}">已完成</option>';
-            html += '<option value="{{RFPP|q}}" data-summary="回應">問題</option>';
-            html += '<option value="{{RFPP|n}}" data-summary="回應">備註：</option>';
-            html += '<option value="{{RFPP|w}}">請求者取消</option>';
-            html += '<option value="{{RFPP|ew}}">考慮舉報3RR，這可能是一兩個用戶間的編輯戰</option>';
-            html += '</select><br>';
-            html += '{{RFPP}}（保護）<br>';
-            html += '<select class="rfpp2">';
-            html += '<option value="">選擇等級</option>';
-            html += '<option value="s" data-summary="半保護">半保護X，X過後系統會自動解除此頁保護</option>';
-            html += '<option value="e" data-summary="延伸確認保護">延伸確認保護X，X過後系統會自動解除此頁保護</option>';
-            html += '<option value="tp" data-summary="模板保護">模板保護X，X過後系統會自動解除此頁保護</option>';
-            html += '<option value="p" data-summary="全保護">全保護X，X過後系統會自動解除此頁保護</option>';
-            html += '<option value="m" data-summary="移動保護">移動保護X，X過後系統會自動解除此頁保護</option>';
-            html += '<option value="t" data-summary="白紙保護">白紙保護X ，X過後系統會自動解除此頁保護</option>';
-            html += '</select>';
-            html += '<select class="rfpptime">';
-            html += '<option value="">選擇時長</option>';
-            html += '<option value="1天">1天</option>';
-            html += '<option value="3天">3天</option>';
-            html += '<option value="1週">1週</option>';
-            html += '<option value="2週">2週</option>';
-            html += '<option value="1個月">1個月</option>';
-            html += '<option value="3個月">3個月</option>';
-            html += '<option value="6個月">6個月</option>';
-            html += '<option value="1年">1年</option>';
-            html += '<option value="indef">無限期</option>';
-            html += '</select><br>';
-            html += '留言<br>';
-            html += '<input type="text" class="comment" size="85"><br>';
-            html += '編輯摘要<br>';
-            html += '<input type="text" class="summary" size="85" value="回應">';
-            html += '</div>';
-            $(html).dialog({
-                title: '關閉請求或留言 - ' + title,
-                minWidth: 590,
-                minHeight: 150,
-                buttons: [{
-                    text: '確定',
-                    click: function() {
-                        if ($(this).find('.comment').val().trim() !== '') {
-                            processEdit(
-                                key,
-                                sectionid,
-                                title,
-                                $(this).find('.comment').val(),
-                                $(this).find('.summary').val()
-                            );
+        mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+            var Vue = require('vue');
+            var Codex = require('@wikimedia/codex');
+            var mountPoint = document.body.appendChild(document.createElement('div'));
+
+            var app = Vue.createMwApp({
+                data: function() {
+                    return {
+                        open: true,
+                        dialogTitle: '關閉請求或留言 - ' + title,
+                        rfppOptions: RFPP_OPTIONS,
+                        levelOptions: RFPP_LEVEL_OPTIONS,
+                        timeOptions: RFPP_TIME_OPTIONS,
+                        quickRfpp: null,
+                        level: null,
+                        time: null,
+                        comment: '',
+                        summary: '回應',
+                        primaryAction: { label: '確定', actionType: 'progressive' },
+                        defaultAction: { label: '取消' },
+                    };
+                },
+                watch: {
+                    open: function(value) {
+                        if (!value) {
+                            setTimeout(function() {
+                                app.unmount();
+                                mountPoint.remove();
+                            }, 500);
+                        }
+                    },
+                    level: 'onLevelOrTime',
+                    time: 'onLevelOrTime',
+                },
+                methods: {
+                    prepareSummary: function() {
+                        if (this.summary === '回應') {
+                            this.summary = '';
+                        }
+                        if (this.summary !== '') {
+                            this.summary += '，';
+                        }
+                    },
+                    onQuickRfpp: function(value) {
+                        var option = findOption(RFPP_OPTIONS, value);
+                        if (option) {
+                            this.comment += option.value;
+                            this.prepareSummary();
+                            this.summary += option.summary || option.label;
+                        }
+                        this.quickRfpp = null;
+                    },
+                    onLevelOrTime: function() {
+                        var level = findOption(RFPP_LEVEL_OPTIONS, this.level);
+                        var time = findOption(RFPP_TIME_OPTIONS, this.time);
+                        if (!level || !time) {
+                            return;
+                        }
+                        this.comment += '{{RFPP|' + level.value + '|' + time.value + '}}';
+                        this.prepareSummary();
+                        if (time.value === 'indef') {
+                            this.summary += time.label + level.summary;
+                        } else {
+                            this.summary += level.summary + time.label;
+                        }
+                        this.level = null;
+                        this.time = null;
+                    },
+                    onPrimary: function() {
+                        if (this.comment.trim() !== '') {
+                            processEdit(key, sectionid, title, this.comment, this.summary);
                         } else {
                             mw.notify('動作已取消');
                         }
-                        $(this).dialog('close');
+                        this.open = false;
                     },
-                }, {
-                    text: '取消',
-                    click: function() {
-                        $(this).dialog('close');
-                    },
-                }],
+                },
+                template: '' +
+                    '<cdx-dialog v-model:open="open" :title="dialogTitle" :use-close-button="true"' +
+                    ' :primary-action="primaryAction" :default-action="defaultAction"' +
+                    ' @primary="onPrimary" @default="open = false">' +
+                    '<cdx-field><template #label><span v-pre>{{RFPP}}</span></template>' +
+                    '<cdx-select :selected="quickRfpp" :menu-items="rfppOptions" default-label="選擇"' +
+                    ' @update:selected="onQuickRfpp"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label><span v-pre>{{RFPP}}</span>（保護）</template>' +
+                    '<cdx-select v-model:selected="level" :menu-items="levelOptions" default-label="選擇等級"' +
+                    '></cdx-select> ' +
+                    '<cdx-select v-model:selected="time" :menu-items="timeOptions" default-label="選擇時長"' +
+                    '></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>留言</template>' +
+                    '<cdx-text-input v-model="comment"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>編輯摘要</template>' +
+                    '<cdx-text-input v-model="summary"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '</cdx-dialog>',
             });
-            $('.rfpp').on('change', function(e) {
-                var comment = $(e.target).parent().find(".comment");
-                var rfpp = $(e.target).parent().find(".rfpp");
-                var summary = $(e.target).parent().find(".summary");
-                if (rfpp.val() != '') {
-                    comment.val(comment.val() + rfpp.val());
-
-                    if (summary.val() === '回應') {
-                        summary.val('');
-                    }
-                    if (summary.val() !== '') {
-                        summary.val(summary.val() + '，');
-                    }
-                    var option = $('option:selected', rfpp);
-                    var dataSummary = option.attr('data-summary');
-                    if (dataSummary) {
-                        summary.val(summary.val() + dataSummary);
-                    } else {
-                        summary.val(summary.val() + option.text());
-                    }
-
-                    rfpp.val('');
-                }
-            });
-            function selectRFPP2(e) {
-                var comment = $(e.target).parent().find(".comment");
-                var rfpp2 = $(e.target).parent().find(".rfpp2");
-                var rfpptime = $(e.target).parent().find(".rfpptime");
-                var summary = $(e.target).parent().find(".summary");
-                if (rfpp2.val() != '' && rfpptime.val() != '') {
-                    comment.val(comment.val() + '{{RFPP|' + rfpp2.val() + '|' + rfpptime.val() + '}}');
-
-                    if (summary.val() === '回應') {
-                        summary.val('');
-                    }
-                    if (summary.val() !== '') {
-                        summary.val(summary.val() + '，');
-                    }
-                    var dataSummary = $('option:selected', rfpp2).attr('data-summary');
-                    if (dataSummary) {
-                        if (rfpptime.val() === 'indef') {
-                            summary.val(summary.val() + $('option:selected', rfpptime).text() + dataSummary);
-                        } else {
-                            summary.val(summary.val() + dataSummary + $('option:selected', rfpptime).text());
-                        }
-                    } else {
-                        summary.val('回應');
-                    }
-
-                    rfpp2.val('');
-                    rfpptime.val('');
-                }
-            }
-            $('.rfpp2').on('change', selectRFPP2);
-            $('.rfpptime').on('change', selectRFPP2);
+            app.component('cdx-dialog', Codex.CdxDialog);
+            app.component('cdx-field', Codex.CdxField);
+            app.component('cdx-select', Codex.CdxSelect);
+            app.component('cdx-text-input', Codex.CdxTextInput);
+            app.mount(mountPoint);
         });
     }
 

@@ -96,42 +96,73 @@
     }
 
     function processClose(key, title) {
-        mw.loader.using(['jquery.ui'], function() {
-            var html = '<div>';
-            html += '狀態<br>';
-            html += '<select id="status">';
-            html += '<option value="+">+</option>';
-            html += '<option value="-">-</option>';
-            html += '<option value="OH">OH</option>';
-            html += '<option value="新申請">新申請</option>';
-            html += '</select>';
-            html += '<br>';
-            html += '留言<br>';
-            html += '<select id="presetcomment" onchange="$(this.parentElement).find(\'#comment\')[0].value += this.value; this.value = \'\';">';
-            html += '<option value="">選擇</option>';
-            for (var i = 0; i < CloseRrd.presetcomment.length; i++) {
-                html += '<option value="' + CloseRrd.presetcomment[i] + '">' + CloseRrd.presetcomment[i] + '</option>'
-            }
-            html += '</select><br>';
-            html += '<input type="text" id="comment" size="70" value="::">';
-            html += '</div>';
-            $(html).dialog({
-                title: '關閉修訂版本刪除請求 - ' + title,
-                minWidth: 515,
-                minHeight: 150,
-                buttons: [{
-                    text: '確定',
-                    click: function() {
-                        processEdit(key, title, $(this).find('#status').val(), $(this).find('#comment').val());
-                        $(this).dialog('close');
+        mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
+            var Vue = require('vue');
+            var Codex = require('@wikimedia/codex');
+            var mountPoint = document.body.appendChild(document.createElement('div'));
+
+            var app = Vue.createMwApp({
+                data: function() {
+                    return {
+                        open: true,
+                        dialogTitle: '關閉修訂版本刪除請求 - ' + title,
+                        statusOptions: [
+                            { value: '+', label: '+' },
+                            { value: '-', label: '-' },
+                            { value: 'OH', label: 'OH' },
+                            { value: '新申請', label: '新申請' },
+                        ],
+                        commentOptions: CloseRrd.presetcomment.map(function(comment) {
+                            return { value: comment, label: comment };
+                        }),
+                        status: '+',
+                        quickComment: null,
+                        comment: '::',
+                        primaryAction: { label: '確定', actionType: 'progressive' },
+                        defaultAction: { label: '取消' },
+                    };
+                },
+                watch: {
+                    open: function(value) {
+                        if (!value) {
+                            setTimeout(function() {
+                                app.unmount();
+                                mountPoint.remove();
+                            }, 500);
+                        }
                     },
-                }, {
-                    text: '取消',
-                    click: function() {
-                        $(this).dialog('close');
+                },
+                methods: {
+                    onQuickComment: function(value) {
+                        if (value) {
+                            this.comment += value;
+                        }
+                        this.quickComment = null;
                     },
-                }],
+                    onPrimary: function() {
+                        processEdit(key, title, this.status, this.comment);
+                        this.open = false;
+                    },
+                },
+                template: '' +
+                    '<cdx-dialog v-model:open="open" :title="dialogTitle" :use-close-button="true"' +
+                    ' :primary-action="primaryAction" :default-action="defaultAction"' +
+                    ' @primary="onPrimary" @default="open = false">' +
+                    '<cdx-field><template #label>狀態</template>' +
+                    '<cdx-select v-model:selected="status" :menu-items="statusOptions"></cdx-select>' +
+                    '</cdx-field>' +
+                    '<cdx-field><template #label>留言</template>' +
+                    '<cdx-select :selected="quickComment" :menu-items="commentOptions" default-label="選擇"' +
+                    ' @update:selected="onQuickComment"></cdx-select>' +
+                    '<cdx-text-input v-model="comment"></cdx-text-input>' +
+                    '</cdx-field>' +
+                    '</cdx-dialog>',
             });
+            app.component('cdx-dialog', Codex.CdxDialog);
+            app.component('cdx-field', Codex.CdxField);
+            app.component('cdx-select', Codex.CdxSelect);
+            app.component('cdx-text-input', Codex.CdxTextInput);
+            app.mount(mountPoint);
         });
     }
 

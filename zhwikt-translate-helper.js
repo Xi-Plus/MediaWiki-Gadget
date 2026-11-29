@@ -3,8 +3,11 @@
  */
 /* globals wikitextEditor:true */
 
-mw.loader.using(['jquery.ui']).then(function() {
+mw.loader.using(['vue', '@wikimedia/codex']).then(function(require) {
     'use strict';
+
+    var Vue = require('vue');
+    var Codex = require('@wikimedia/codex');
 
     var LTUI;
     switch (mw.config.get('wgUserLanguage')) {
@@ -22,9 +25,6 @@ mw.loader.using(['jquery.ui']).then(function() {
             };
     }
 
-    var LTConf = {
-        SelectedTextOnly: 'checked',
-    };
 
     var TEXT = {
         "english": "英語",
@@ -78,23 +78,20 @@ mw.loader.using(['jquery.ui']).then(function() {
 
     // variables
     var EXEConf;
+    var currentDialog = null;
 
     /**
      * 开始进行处理
      */
-    var processLinks = function() {
+    var processLinks = function(selectedTextOnly) {
         EXEConf = {
-            SelectedTextOnly: $('#linktranslator-selected-text').prop('checked'),
+            SelectedTextOnly: selectedTextOnly,
         };
 
         var wikitext = wikitextEditor.text;
         if (EXEConf.SelectedTextOnly) {
             wikitext = wikitextEditor.selectionText;
         }
-
-        $('#linktranslator').dialog('option', 'position', { my: 'top', at: 'top' });
-        $('#linktranslator').html('<div id="linktranslator-progressbar"></div>');
-        $('#linktranslator-progressbar').progressbar();
 
         var newtext = wikitext;
         for (const oldvalue in TEXT) {
@@ -103,10 +100,6 @@ mw.loader.using(['jquery.ui']).then(function() {
                 newtext = newtext.replace(new RegExp(mw.util.escapeRegExp(oldvalue), 'gi'), newvalue);
             }
         }
-
-        // $('#linktranslator-progressbar').progressbar('value', respcount * 100 / links.length);
-        $('#linktranslator-progressbar').progressbar('value', 100);
-        $('#linktranslator').prepend('<div id="linktranlator-done"><strong>' + LTUI.Done + '</strong></div>');
 
         if (EXEConf.SelectedTextOnly) {
             wikitextEditor.selectionText = newtext;
@@ -124,11 +117,17 @@ mw.loader.using(['jquery.ui']).then(function() {
     // clear previous button
     $('#wpLinktranslator').remove();
 
+    var closeDialog = function() {
+        if (currentDialog) {
+            currentDialog.open = false;
+        }
+    };
+
     var callDialog = function(event) {
         if (event && event.preventDefault) {
             event.preventDefault();
         }
-        $('#linktranslator').remove();
+        closeDialog();
 
         if (wikitextEditor.mode === 'visual') {
             alert(LTUI.NoVE);
@@ -138,30 +137,51 @@ mw.loader.using(['jquery.ui']).then(function() {
         // 針對VE進行Hack
         wikitextEditor.keepSelection = true;
 
-        if (wikitextEditor.selectionText.length > 0) {
-            LTConf.SelectedTextOnly = 'checked';
-        } else {
-            LTConf.SelectedTextOnly = '';
-        }
-
-        $('<div id="linktranslator" title="' + LTUI.TranslateHelper + '">' +
-            '<input type="checkbox" id="linktranslator-selected-text" ' + LTConf.SelectedTextOnly + '/> '+
-            '<label for="linktranslator-selected-text">' + LTUI.SelectedTextOnly + '</label>'
-        ).dialog({
-            modal: false,
-            close: function() {
+        var mountPoint = document.body.appendChild(document.createElement('div'));
+        var app = Vue.createMwApp({
+            data: function() {
+                return {
+                    open: true,
+                    done: false,
+                    selectedTextOnly: wikitextEditor.selectionText.length > 0,
+                    ui: LTUI,
+                };
             },
-            width: 500,
-            buttons: [
-                {
-                    text: LTUI.Translate,
-                    click: function() {
-                        $('#linktranslator').dialog('option', 'buttons', []);
-                        processLinks();
-                    },
+            computed: {
+                primaryAction: function() {
+                    return this.done ? undefined : { label: LTUI.Translate, actionType: 'progressive' };
                 },
-            ],
+            },
+            watch: {
+                open: function(value) {
+                    if (!value) {
+                        if (currentDialog === vm) {
+                            currentDialog = null;
+                        }
+                        setTimeout(function() {
+                            app.unmount();
+                            mountPoint.remove();
+                        }, 500);
+                    }
+                },
+            },
+            methods: {
+                onPrimary: function() {
+                    processLinks(this.selectedTextOnly);
+                    this.done = true;
+                },
+            },
+            template: '' +
+                '<cdx-dialog v-model:open="open" :title="ui.TranslateHelper" :use-close-button="true"' +
+                ' :primary-action="primaryAction" @primary="onPrimary">' +
+                '<p v-if="done"><strong>{{ ui.Done }}</strong></p>' +
+                '<cdx-checkbox v-else v-model="selectedTextOnly">{{ ui.SelectedTextOnly }}</cdx-checkbox>' +
+                '</cdx-dialog>',
         });
+        app.component('cdx-dialog', Codex.CdxDialog);
+        app.component('cdx-checkbox', Codex.CdxCheckbox);
+        var vm = app.mount(mountPoint);
+        currentDialog = vm;
     };
 
 
@@ -181,11 +201,7 @@ mw.loader.using(['jquery.ui']).then(function() {
         $('#p-link-ts').remove();
         $(mw.util.addPortletLink('p-cactions', '#', LTUI.TranslateHelper, 'p-link-ts')).click(callDialog);
 
-        try {
-            $('#linktranslator').dialog('close');
-        } catch (ex) {
-            //
-        }
+        closeDialog();
     });
     mw.loader.load('https://zh.wikipedia.org/w/index.php?title=MediaWiki:Gadget-EditorAPIs.js&action=raw&ctype=text/javascript');
 });
