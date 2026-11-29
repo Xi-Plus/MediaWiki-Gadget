@@ -1,6 +1,6 @@
 (function() {
 
-    mw.loader.using(['jquery', 'oojs-ui', 'mediawiki.util', 'mediawiki.api'], function() {
+    mw.loader.using(['jquery', 'oojs-ui', 'mediawiki.util', 'mediawiki.api', 'codex-styles'], function() {
 
         if ($.inArray('合理使用理據待檢查影像', mw.config.get('wgCategories')) === -1) {
             return;
@@ -100,7 +100,7 @@
             });
         }
 
-        $("code:contains('image has rationale')").parent().append('<center><a class="mark_image_has_rationale" href="#"><span class="mw-ui-button mw-ui-progressive">標記 image has rationale</span></a></center>');
+        $("code:contains('image has rationale')").parent().append('<center><a class="mark_image_has_rationale cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--action-progressive cdx-button--weight-primary" href="#">標記 image has rationale</a></center>');
 
         $('.mark_image_has_rationale').click(function() {
             mark();

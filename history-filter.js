@@ -74,13 +74,13 @@
 		}
 
 		var $filter = $('<button />', {
-			'class': 'historysubmit mw-history-filter-button mw-ui-button',
+			'class': 'historysubmit mw-history-filter-button cdx-button',
 			'type': 'button',
 			'title': '對編輯歷史進行篩選',
 			'text': '篩選編輯歷史',
 		});
 		$filter.on('click', main);
-		$(".historysubmit.mw-history-compareselectedversions-button").after($filter);
+		$(".historysubmit.mw-history-compareselectedversions-button").after(document.createTextNode(' '), $filter);
 
 	});
 

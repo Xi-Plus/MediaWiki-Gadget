@@ -31,7 +31,7 @@
 	}
 
 	var $node = $('<button />', {
-		'class': 'historysubmit mw-history-usercolor-button mw-ui-button',
+		'class': 'historysubmit mw-history-usercolor-button cdx-button',
 		'type': 'button',
 		'title': '將相同的使用者名稱塗上相同的顏色',
 		'text': '使用者名稱上色',
@@ -40,6 +40,6 @@
 		},
 	});
 	$node.on('click', usercolor);
-	$(".historysubmit.mw-history-compareselectedversions-button").after($node);
+	$(".historysubmit.mw-history-compareselectedversions-button").after(document.createTextNode(' '), $node);
 
 })();
